@@ -129,7 +129,14 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 
   searchInput.addEventListener("input", () => {
-    // ...
+    const keyword = searchInput.value.trim().toLowerCase();
+
+    document.querySelectorAll(".card").forEach((card) => {
+      const title = card.querySelector("h3")?.textContent.toLowerCase() || "";
+      const content = card.querySelector("p")?.textContent.toLowerCase() || "";
+      const matches = !keyword || title.includes(keyword) || content.includes(keyword);
+      card.style.display = matches ? "" : "none";
+    });
   });
 
   sortByPriorityBtn.addEventListener("click", () => {
