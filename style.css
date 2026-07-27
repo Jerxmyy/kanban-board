@@ -36,6 +36,16 @@ h1 {
   padding: 10px;
   border-radius: 3px;
   cursor: grab; /* Indication pour drag & drop (optionnel) */
+  position: relative;
+}
+
+.card.dragging {
+  opacity: 0.5;
+}
+
+.column.drag-over {
+  border-color: #4a90e2;
+  background: #f0f7ff;
 }
 
 .toolbar {

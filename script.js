@@ -5,6 +5,7 @@ function createCardElement({ id, title, content, priority }) {
   card.className = "card";
   card.dataset.id = String(id);
   card.dataset.priority = priority;
+  card.draggable = true;
 
   card.innerHTML = `
     <h3>${title}</h3>
@@ -21,11 +22,59 @@ function getNextCardId() {
   return ids.length ? Math.max(...ids) + 1 : 1;
 }
 
+function setupDragAndDrop() {
+  const columns = document.querySelectorAll(".column");
+  let draggedCard = null;
+
+  document.querySelectorAll(".card").forEach((card) => {
+    card.draggable = true;
+  });
+
+  document.addEventListener("dragstart", (event) => {
+    const card = event.target.closest(".card");
+    if (!card) return;
+    draggedCard = card;
+    card.classList.add("dragging");
+    event.dataTransfer.effectAllowed = "move";
+  });
+
+  document.addEventListener("dragend", (event) => {
+    const card = event.target.closest(".card");
+    if (!card) return;
+    card.classList.remove("dragging");
+    columns.forEach((column) => column.classList.remove("drag-over"));
+    draggedCard = null;
+  });
+
+  columns.forEach((column) => {
+    column.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      column.classList.add("drag-over");
+      event.dataTransfer.dropEffect = "move";
+    });
+
+    column.addEventListener("dragleave", () => {
+      column.classList.remove("drag-over");
+    });
+
+    column.addEventListener("drop", (event) => {
+      event.preventDefault();
+      column.classList.remove("drag-over");
+      if (!draggedCard) return;
+
+      column.appendChild(draggedCard);
+      draggedCard.dataset.status = column.dataset.status;
+    });
+  });
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   const addCardBtn = document.getElementById("addCardBtn");
   const searchInput = document.getElementById("searchInput");
   const sortByPriorityBtn = document.getElementById("sortByPriorityBtn");
   const todoColumn = document.querySelector('.column[data-status="todo"]');
+
+  setupDragAndDrop();
 
   addCardBtn.addEventListener("click", () => {
     const title = prompt("Titre de la carte :");
@@ -44,6 +93,7 @@ window.addEventListener("DOMContentLoaded", () => {
       content: content.trim(),
       priority,
     });
+    card.dataset.status = "todo";
 
     todoColumn.appendChild(card);
   });
