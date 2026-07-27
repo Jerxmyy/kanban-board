@@ -140,6 +140,16 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 
   sortByPriorityBtn.addEventListener("click", () => {
-    // ...
+    const priorityOrder = { high: 1, medium: 2, low: 3 };
+
+    document.querySelectorAll(".column").forEach((column) => {
+      const cards = [...column.querySelectorAll(".card")];
+      cards.sort((a, b) => {
+        const priorityA = priorityOrder[a.dataset.priority] || 99;
+        const priorityB = priorityOrder[b.dataset.priority] || 99;
+        return priorityA - priorityB;
+      });
+      cards.forEach((card) => column.appendChild(card));
+    });
   });
 });
