@@ -8,6 +8,7 @@ function createCardElement({ id, title, content, priority }) {
   card.draggable = true;
 
   card.innerHTML = `
+    <button class="delete-btn" type="button" aria-label="Supprimer">×</button>
     <h3>${title}</h3>
     <p>${content}</p>
   `;
@@ -22,6 +23,20 @@ function getNextCardId() {
   return ids.length ? Math.max(...ids) + 1 : 1;
 }
 
+function enhanceExistingCards() {
+  document.querySelectorAll(".card").forEach((card) => {
+    card.draggable = true;
+    if (!card.querySelector(".delete-btn")) {
+      const deleteBtn = document.createElement("button");
+      deleteBtn.className = "delete-btn";
+      deleteBtn.type = "button";
+      deleteBtn.setAttribute("aria-label", "Supprimer");
+      deleteBtn.textContent = "×";
+      card.prepend(deleteBtn);
+    }
+  });
+}
+
 function setupDragAndDrop() {
   const columns = document.querySelectorAll(".column");
   let draggedCard = null;
@@ -31,6 +46,10 @@ function setupDragAndDrop() {
   });
 
   document.addEventListener("dragstart", (event) => {
+    if (event.target.closest(".delete-btn")) {
+      event.preventDefault();
+      return;
+    }
     const card = event.target.closest(".card");
     if (!card) return;
     draggedCard = card;
@@ -68,13 +87,24 @@ function setupDragAndDrop() {
   });
 }
 
+function setupDeleteCards() {
+  document.addEventListener("click", (event) => {
+    const deleteBtn = event.target.closest(".delete-btn");
+    if (!deleteBtn) return;
+    const card = deleteBtn.closest(".card");
+    if (card) card.remove();
+  });
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   const addCardBtn = document.getElementById("addCardBtn");
   const searchInput = document.getElementById("searchInput");
   const sortByPriorityBtn = document.getElementById("sortByPriorityBtn");
   const todoColumn = document.querySelector('.column[data-status="todo"]');
 
+  enhanceExistingCards();
   setupDragAndDrop();
+  setupDeleteCards();
 
   addCardBtn.addEventListener("click", () => {
     const title = prompt("Titre de la carte :");
