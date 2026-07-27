@@ -1,10 +1,13 @@
 console.log("Kanban JS loaded...");
 
-function createCardElement({ id, title, content, priority }) {
+const STORAGE_KEY = "kanban-board-state";
+
+function createCardElement({ id, title, content, priority, status }) {
   const card = document.createElement("div");
   card.className = "card";
   card.dataset.id = String(id);
   card.dataset.priority = priority;
+  card.dataset.status = status || "todo";
   card.draggable = true;
 
   card.innerHTML = `
@@ -23,9 +26,57 @@ function getNextCardId() {
   return ids.length ? Math.max(...ids) + 1 : 1;
 }
 
+function serializeBoard() {
+  return [...document.querySelectorAll(".card")].map((card) => {
+    const column = card.closest(".column");
+    return {
+      id: card.dataset.id,
+      title: card.querySelector("h3")?.textContent || "",
+      content: card.querySelector("p")?.textContent || "",
+      priority: card.dataset.priority || "medium",
+      status: column?.dataset.status || card.dataset.status || "todo",
+    };
+  });
+}
+
+function saveBoard() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeBoard()));
+}
+
+function clearBoardCards() {
+  document.querySelectorAll(".card").forEach((card) => card.remove());
+}
+
+function loadBoard() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return false;
+
+  try {
+    const cards = JSON.parse(raw);
+    if (!Array.isArray(cards)) return false;
+
+    clearBoardCards();
+    cards.forEach((cardData) => {
+      const column = document.querySelector(
+        `.column[data-status="${cardData.status || "todo"}"]`
+      );
+      if (!column) return;
+      const card = createCardElement(cardData);
+      column.appendChild(card);
+    });
+    return true;
+  } catch (error) {
+    console.error("Impossible de charger le localStorage", error);
+    return false;
+  }
+}
+
 function enhanceExistingCards() {
   document.querySelectorAll(".card").forEach((card) => {
     card.draggable = true;
+    const column = card.closest(".column");
+    if (column) card.dataset.status = column.dataset.status;
+
     if (!card.querySelector(".delete-btn")) {
       const deleteBtn = document.createElement("button");
       deleteBtn.className = "delete-btn";
@@ -83,6 +134,7 @@ function setupDragAndDrop() {
 
       column.appendChild(draggedCard);
       draggedCard.dataset.status = column.dataset.status;
+      saveBoard();
     });
   });
 }
@@ -92,7 +144,10 @@ function setupDeleteCards() {
     const deleteBtn = event.target.closest(".delete-btn");
     if (!deleteBtn) return;
     const card = deleteBtn.closest(".card");
-    if (card) card.remove();
+    if (card) {
+      card.remove();
+      saveBoard();
+    }
   });
 }
 
@@ -102,7 +157,12 @@ window.addEventListener("DOMContentLoaded", () => {
   const sortByPriorityBtn = document.getElementById("sortByPriorityBtn");
   const todoColumn = document.querySelector('.column[data-status="todo"]');
 
-  enhanceExistingCards();
+  const restored = loadBoard();
+  if (!restored) {
+    enhanceExistingCards();
+    saveBoard();
+  }
+
   setupDragAndDrop();
   setupDeleteCards();
 
@@ -122,10 +182,11 @@ window.addEventListener("DOMContentLoaded", () => {
       title: title.trim(),
       content: content.trim(),
       priority,
+      status: "todo",
     });
-    card.dataset.status = "todo";
 
     todoColumn.appendChild(card);
+    saveBoard();
   });
 
   searchInput.addEventListener("input", () => {
@@ -134,7 +195,8 @@ window.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".card").forEach((card) => {
       const title = card.querySelector("h3")?.textContent.toLowerCase() || "";
       const content = card.querySelector("p")?.textContent.toLowerCase() || "";
-      const matches = !keyword || title.includes(keyword) || content.includes(keyword);
+      const matches =
+        !keyword || title.includes(keyword) || content.includes(keyword);
       card.style.display = matches ? "" : "none";
     });
   });
@@ -151,5 +213,7 @@ window.addEventListener("DOMContentLoaded", () => {
       });
       cards.forEach((card) => column.appendChild(card));
     });
+
+    saveBoard();
   });
 });
